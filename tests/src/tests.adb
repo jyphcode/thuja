@@ -28,6 +28,7 @@ with Thuja.Widgets.Gauges;
 with Thuja.Widgets.Generic_Lists;
 with Thuja.Widgets.Text_Fields;
 with Thuja.Widgets.Labels;
+with Thuja.Widgets.Buttons;
 
 procedure Tests is
 
@@ -501,19 +502,19 @@ begin
    S.Cursor := 3;
    Clear (B);
    -- Create a row of area that is 4 letters long
-   Text_Field.Draw (B, Make (0, 0, 6, 3), S, "A");
+   Text_Field.Draw (B, Make (0, 0, 6, 1), S, True);
 
    -- Check to make sure it only shows 4 letters
    Check ("Confirm rendering works with no scrolling",
-         Row (B, 1) (2 .. 5) = "ABCD");
+         Row (B, 0) (2 .. 5) = "ABCD");
 
    --  Scroll three characters to the right
    S.Cursor := 6;
    Clear (B);
-   Text_Field.Draw (B, Make (0, 0, 6, 3), S, "A");
+   Text_Field.Draw (B, Make (0, 0, 6, 1), S, True);
 
    Check ("Confirm scroll works with cursor at point 3 in a 4 width container",
-         Row (B, 1) (2 .. 5) = "DEFG");
+         Row (B, 0) (2 .. 5) = "DEFG");
 
    declare
       Long_Text : constant String := "ABC DEF GHI JHK LMN OPQ RST UV";
@@ -521,26 +522,54 @@ begin
       Text_Field.Set_Text (S, Long_Text);
       S.Cursor := 0;
       
-      Text_Field.Draw (B, Make (0, 0, 10, 3), S, "A");
+      Text_Field.Draw (B, Make (0, 0, 10, 1), S, True);
 
       Check ("Confirm long text with cursor at start works",
-         Row (B, 1) (2 .. 9) = "ABC DEF ");
+         Row (B, 0) (2 .. 9) = "ABC DEF ");
 
       for i in 1 .. 3 loop
          Text_Field.Handle (S, Key_Event (Key_Right, Down => True, 
                Mods => (Ctrl => True, others => False)), Used);
       end loop;
 
-      Text_Field.Draw (B, Make (0, 0, 10, 3), S, "A");
+      Text_Field.Draw (B, Make (0, 0, 10, 3), S, True);
 
       Check ("Confirm Ctrl right hit 3 times moves the scroll the correct amount",
-         Row (B, 1) (2 .. 9) = "DEF GHI ");
+         Row (B, 0) (2 .. 9) = "DEF GHI ");
    end;
    --  Text field horizontal scrolling tests
 
    
 
 end Test_Text_Fields;
+
+---------------------------------------------------------------------
+--  Button Widget: Tests
+---------------------------------------------------------------------
+
+   procedure Test_Buttons is
+      package Button renames Thuja.Widgets.Buttons;
+
+      S           : Button.State;
+      B           : Buffer (10, 3);
+      Used        : Boolean;
+      Was_Clicked : Boolean;
+   begin
+      Button.Handle
+        (S, Key_Event (Key_Return, Down => True),
+         Used, Was_Clicked);
+
+      Check ("button, Enter activates",
+             Used and then Was_Clicked);
+
+      Button.Draw (B, Area (B), "OK", S);
+
+      Check ("button, rendering",
+             Row (B, 0) = "+--------+"
+             and then Row (B, 1) = "|   OK   |"
+             and then Row (B, 2) = "+--------+");
+
+   end Test_Buttons;
 
 begin
    Test_Geometry;
@@ -550,6 +579,7 @@ begin
    Test_Renderer;
    Test_Widgets;
    Test_Text_Fields;
+   Test_Buttons;
 
    New_Line;
    Put_Line (Failures'Image & " failed," & Pending'Image & " still to do");
@@ -558,3 +588,5 @@ begin
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    end if;
 end Tests;
+
+
